@@ -51,13 +51,14 @@
   .text-dim { color: #7f8985; }
 
   .site-header {
-    @apply fixed inset-x-0 top-0 z-50 border-b border-transparent;
+    @apply fixed inset-x-0 top-0 z-50 border-b;
+    border-color: rgb(255 255 255 / 0.12);
     background: rgb(11 13 13 / 0.82);
     backdrop-filter: blur(18px) saturate(120%);
   }
 
   .site-header-scrolled {
-    border-color: rgb(255 255 255 / 0.09);
+    border-color: rgb(255 255 255 / 0.12);
     background: rgb(11 13 13 / 0.94);
   }
 
