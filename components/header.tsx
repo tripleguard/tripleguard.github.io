@@ -23,7 +23,7 @@ export default function Header() {
       <div className="container mx-auto flex h-16 items-center justify-between px-5">
         <Link href="/" className="brand" onClick={() => setOpen(false)}>
           <span className="brand-mark">
-            <Image src="/vera.svg" alt="" width={22} height={22} priority />
+            <Image src="/vera.svg" alt="" width={32} height={32} priority />
           </span>
           <span>Vera</span>
         </Link>
@@ -35,21 +35,25 @@ export default function Header() {
             <Github className="h-4 w-4" />
             GitHub
           </Link>
+          <Link className="header-download" href="/#start">Скачать</Link>
         </nav>
         <button
           className="mobile-menu-button md:hidden"
           onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls="mobile-nav"
           aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
       {open && (
-        <nav className="mobile-nav md:hidden">
+        <nav id="mobile-nav" className="mobile-nav md:hidden" aria-label="Мобильная навигация">
           <Link href="/#features" onClick={() => setOpen(false)}>Возможности</Link>
           <Link href="/#local" onClick={() => setOpen(false)}>Приватность</Link>
           <Link href={docsUrl} onClick={() => setOpen(false)}>Документация</Link>
-          <Link href="https://github.com/tripleguard/Vera" target="_blank">GitHub</Link>
+          <Link href="https://github.com/tripleguard/Vera" target="_blank" onClick={() => setOpen(false)}>GitHub</Link>
+          <Link href="/#start" onClick={() => setOpen(false)}>Скачать</Link>
         </nav>
       )}
     </header>

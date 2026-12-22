@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -113,29 +113,16 @@ const localStack = [
 
 export default function Home() {
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-    if (!targets.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { rootMargin: '0px 0px -10% 0px', threshold: 0.12 },
-    );
-
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
-  }, []);
+  const [copyError, setCopyError] = useState(false);
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(cloneCommand);
+    setCopyError(false);
+    try {
+      await navigator.clipboard.writeText(cloneCommand);
+    } catch {
+      setCopyError(true);
+      return;
+    }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   }
@@ -144,100 +131,42 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <Header />
       <main>
-        <section className="hero-surface relative overflow-hidden border-b border-border pt-16">
-          <div className="hero-glow" aria-hidden="true" />
-          <div className="container relative z-10 mx-auto grid min-h-[calc(100vh-4rem)] items-center gap-16 px-5 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:py-24">
-            <div className="hero-copy animate-fade-up">
-              <p className="hero-motto">veritas localis</p>
-              <h1>
-                Ваш компьютер.<br />
-                <span>Ваши данные.</span><br />
-                Ваша Vera.
-              </h1>
-              <p className="hero-lead">
-                Голосовой и текстовый AI-агент для Windows, который слышит, помнит и действует.
-                Память, история и основные компоненты работают на вашем компьютере.
-              </p>
-
-              <div className="hero-actions animate-fade-up-delayed">
-                <Link className="button button-primary" href={releasesUrl}>
-                  <Download className="h-4 w-4" />
-                  Скачать для Windows
-                </Link>
-                <Link className="button" href={repoUrl} target="_blank">
-                  <Github className="h-4 w-4" />
-                  GitHub
-                </Link>
-                <Link className="text-link" href={docsUrl}>
-                  Документация
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+        <section className="hero-surface" aria-labelledby="hero-title">
+          <div className="container hero-layout mx-auto px-5">
+            <div className="hero-copy">
+              <p className="hero-motto"><span className="status-dot" /> Локальный AI-агент для Windows</p>
+              <h1 id="hero-title">Ваш компьютер.<br /><span>Ваши данные.</span><br />Ваша Vera.</h1>
+              <p className="hero-lead">Помощница, которая слышит, помнит и действует. Голос, текст, файлы и повседневные задачи — в одном приложении, под вашим контролем.</p>
+              <div className="hero-actions">
+                <Link className="button button-primary" href={releasesUrl}><Download className="h-4 w-4" /> Скачать для Windows <ArrowRight className="h-4 w-4" /></Link>
+                <Link className="button" href={repoUrl} target="_blank" rel="noopener noreferrer"><Github className="h-4 w-4" /> GitHub</Link>
               </div>
-
-              <div className="hero-facts animate-fade-up-soft">
-                <span>Windows 10/11</span>
-                <span>Open source</span>
-                <span>146 тестов</span>
-              </div>
+              <div className="hero-facts"><span>Windows 10/11</span><span>Open source</span><span>Без обязательного облака</span></div>
             </div>
-
-            <div className="product-stage animate-fade-up-delayed" aria-label="Предпросмотр интерфейса Vera">
-              <div className="product-halo" aria-hidden="true" />
-              <div className="product-window">
-                <div className="window-bar">
-                  <div className="window-controls"><i /><i /><i /></div>
-                  <span>vera://workspace/today</span>
-                  <span className="window-version">1.1.2</span>
-                </div>
-                <div className="preview-app">
-                  <aside className="preview-rail" aria-hidden="true">
-                    <img src="/vera.svg" alt="" width="24" height="24" />
-                    <span className="rail-item is-active"><Sparkles /></span>
-                    <span className="rail-item"><BrainCircuit /></span>
-                    <span className="rail-item"><FileText /></span>
-                    <span className="rail-item rail-bottom"><Wrench /></span>
-                  </aside>
-                  <div className="preview-main">
-                    <div className="preview-header">
-                      <div>
-                        <strong>Сегодня</strong>
-                        <span>Личная сессия</span>
-                      </div>
-                      <span className="preview-online"><i /> локально</span>
-                    </div>
-                    <div className="preview-conversation">
-                      <div className="preview-user">
-                        Собери краткую сводку по проекту Vera и открой последние заметки.
-                      </div>
-                      <div className="preview-vera">
-                        <span className="preview-avatar"><img src="/vera.svg" alt="" width="18" height="18" /></span>
-                        <div>
-                          <strong>Vera</strong>
-                          <p>Нашла три заметки и текущий README. В проекте 146 тестов, последнее обновление — версия 1.1.2.</p>
-                        </div>
-                      </div>
-                      <div className="preview-tool">
-                        <span><Check className="h-4 w-4" /> Заметки открыты</span>
-                        <small>на этом компьютере</small>
-                      </div>
-                    </div>
-                    <div className="preview-input">
-                      <span>Спросите Vera...</span>
-                      <span className="preview-mic"><Mic className="h-4 w-4" /></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="character-stage">
+              <div className="stage-label"><span><img src="/vera.svg" width="32" height="32" alt="" /> Vera</span><span className="local-tag"><i /> На вашем устройстве</span></div>
+              <div className="character-orbit" aria-hidden="true"><div /><div /></div>
+              <img src="/vera-welcome.webp" className="character-portrait" alt="Вера — улыбающаяся девушка с сиреневыми волосами" width="408" height="512" fetchPriority="high" />
+              <div className="speech-card"><span className="speech-icon"><Mic size={19} /></span><div><small>Голос или текст</small><strong>Привет! Чем помочь?</strong></div></div>
+              <div className="stage-caption"><span>veritas localis</span><span>Приватность по умолчанию</span></div>
             </div>
           </div>
         </section>
 
-        <section id="features" className="section-editorial border-b border-border py-24 sm:py-32">
+        <div className="quick-strip">
+          <div className="container mx-auto px-5 quick-grid">
+            <div><Mic size={22} /><span><b>Говорите естественно</b><small>Голос или клавиатура</small></span></div>
+            <div><BrainCircuit size={22} /><span><b>Помнит контекст</b><small>Локальная память</small></span></div>
+            <div><Monitor size={22} /><span><b>Действует на ПК</b><small>Приложения и файлы</small></span></div>
+          </div>
+        </div>
+
+        <section id="features" className="section-editorial border-b border-border py-16 sm:py-24">
           <div className="container mx-auto px-5">
-            <div className="editorial-heading reveal-block" data-reveal>
+            <div className="editorial-heading">
               <div>
                 <p className="section-kicker">Возможности</p>
-                <h2>Не чат с кнопками.<br />Полноценный агент.</h2>
+                <h2>Всё нужное — рядом.</h2>
               </div>
               <p>
                 Vera соединяет локальную модель, память и системные инструменты в одном
@@ -245,13 +174,12 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="features-showcase mt-16">
+            <div className="features-showcase mt-10">
               {capabilities.map(({ icon: Icon, title, text, meta }, index) => (
                 <article
-                  className={`feature-card reveal-block ${index < 2 ? 'feature-card-wide' : ''}`}
-                  data-reveal
+                  className={`feature-card ${index < 2 ? 'feature-card-wide' : ''}`}
+
                   key={title}
-                  style={{ transitionDelay: `${Math.min(index, 5) * 40}ms` }}
                 >
                   <div className="feature-icon"><Icon className="h-5 w-5" /></div>
                   <div className="feature-copy">
@@ -265,11 +193,11 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="local" className="privacy-section border-b border-border py-24 sm:py-32">
+        <section id="local" className="privacy-section border-b border-border py-16 sm:py-24">
           <div className="container mx-auto grid gap-16 px-5 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-            <div className="privacy-copy reveal-block" data-reveal>
+            <div className="privacy-copy">
               <p className="section-kicker">Приватность</p>
-              <h2>Интернет — исключение, а не условие.</h2>
+              <h2>Ваши данные остаются у вас.</h2>
               <p>
                 Vera работает локально: распознавание речи, локальная модель, память, история
                 и файлы обрабатываются на вашем компьютере. Никакой фоновой отправки данных нет.
@@ -282,7 +210,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="local-stack reveal-block" data-reveal>
+            <div className="local-stack">
               {localStack.map(([label, technology, mode]) => (
                 <div className="stack-row" key={label}>
                   <span>{label}</span>
@@ -296,7 +224,7 @@ export default function Home() {
 
         <section id="start" className="start-section py-20 sm:py-28">
           <div className="container mx-auto px-5">
-            <div className="start-panel reveal-block" data-reveal>
+            <div className="start-panel">
               <div className="start-copy">
                 <p className="section-kicker">Начать работу</p>
                 <h2>Открытая. Бесплатная.<br />Ваша.</h2>
@@ -315,8 +243,9 @@ export default function Home() {
                 </div>
                 <button className="copy-button" onClick={handleCopy} aria-label="Копировать git clone" type="button">
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copied ? 'Скопировано' : 'Скопировать'}
+                  <span aria-live="polite">{copied ? 'Скопировано' : 'Скопировать'}</span>
                 </button>
+                {copyError && <p role="status" className="mt-3 text-xs text-dim">Не удалось скопировать. Выделите команду и скопируйте вручную.</p>}
               </div>
             </div>
           </div>
