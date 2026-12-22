@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Github, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const docsUrl = 'https://docs.agentvera.ru/';
@@ -32,7 +32,6 @@ export default function Header() {
           <Link href="/#local">Приватность</Link>
           <Link href={docsUrl}>Документация</Link>
           <Link className="header-github" href="https://github.com/tripleguard/Vera" target="_blank">
-            <Github className="h-4 w-4" />
             GitHub
           </Link>
           <Link className="header-download" href="/#start">Скачать</Link>

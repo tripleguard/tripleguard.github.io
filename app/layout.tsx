@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     description: 'Слышит, помнит и действует. Ваши данные остаются под вашим контролем.',
     url: 'https://agentvera.ru',
     siteName: 'Vera',
-    images: [{ url: '/vera-welcome.webp', width: 408, height: 512, alt: 'Vera' }],
+    images: [{ url: '/vera-app.png', width: 1440, height: 840, alt: 'Интерфейс Vera' }],
     locale: 'ru_RU',
     type: 'website',
   },
