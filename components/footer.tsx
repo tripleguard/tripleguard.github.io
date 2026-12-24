@@ -1,17 +1,16 @@
-import Link from 'next/link';
+import { copy, docPages, repo, type Language } from '@/lib/landing-copy';
 
-const docsUrl = 'https://docs.agentvera.ru/';
-
-export default function Footer() {
+export default function Footer({ lang }: { lang: Language }) {
+  const t = copy[lang];
   return (
     <footer className="site-footer">
       <div className="container mx-auto flex flex-col gap-5 px-5 py-8 text-xs text-dim sm:flex-row sm:items-center sm:justify-between">
-        <p>© 2026 Vera · Ваш компьютер. Ваши данные.</p>
-        <div className="flex flex-wrap gap-5">
-          <Link href={docsUrl}>Документация</Link>
-          <Link href="https://github.com/tripleguard/Vera" target="_blank">GitHub</Link>
-          <Link href="https://github.com/tripleguard/Vera/releases" target="_blank">Релизы</Link>
-        </div>
+        <p>{t.footer}</p>
+        <nav className="flex flex-wrap gap-5" aria-label={t.footerNav}>
+          <a href={docPages[lang]}>{t.docs}</a>
+          <a href={repo}>GitHub</a>
+          <a href={repo + '/releases'}>{t.releases}</a>
+        </nav>
       </div>
     </footer>
   );

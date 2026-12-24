@@ -1,60 +1,98 @@
 'use client';
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { Menu, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { Menu } from 'lucide-react';
+import { copy, docPages, pages, repo, type Language } from '@/lib/landing-copy';
 
-const docsUrl = 'https://docs.agentvera.ru/';
-
-export default function Header() {
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+export default function Header({ lang }: { lang: Language }) {
+  const t = copy[lang], other = lang === 'ru' ? 'en' : 'ru';
+  const header = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const alternate = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    let frame = 0;
+    const anchors = ['features', 'local', 'start'];
+    const update = () => {
+      frame = 0;
+      header.current?.classList.toggle('site-header-scrolled', window.scrollY > 12);
+      const current = anchors.includes(location.hash.slice(1)) ? location.hash : '';
+      // Keep direct deep links intact; without a fragment match the section being read.
+      const currentAnchor = current || anchors.slice().reverse().find(id => {
+        const node = document.getElementById(id);
+        return node && node.getBoundingClientRect().top <= 130;
+      });
+      if (alternate.current) {
+        alternate.current.href = pages[other] + (currentAnchor ? '#' + currentAnchor.replace(/^#/, '') : '');
+      }
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const onOutside = (event: PointerEvent) => {
+      if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menu.current?.open) {
+        menu.current.open = false;
+        menu.current.querySelector('summary')?.focus({ preventScroll: true });
+      }
+    };
+    const onResize = () => {
+      if (window.innerWidth > 940 && menu.current) menu.current.open = false;
+      schedule();
+    };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', onResize);
+    window.addEventListener('hashchange', schedule);
+    document.addEventListener('pointerdown', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('hashchange', schedule);
+      document.removeEventListener('pointerdown', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [other]);
+
+  function closeMenu() {
+    if (menu.current) menu.current.open = false;
+  }
 
   return (
-    <header className={`site-header ${scrolled ? 'site-header-scrolled' : ''}`}>
-      <div className="container mx-auto flex h-16 items-center justify-between px-5">
-        <Link href="/" className="brand" onClick={() => setOpen(false)}>
-          <span className="brand-mark">
-            <Image src="/vera.svg" alt="" width={32} height={32} priority />
-          </span>
-          <span>Vera</span>
-        </Link>
-        <nav className="hidden items-center gap-7 md:flex">
-          <Link href="/#features">Возможности</Link>
-          <Link href="/#local">Приватность</Link>
-          <Link href={docsUrl}>Документация</Link>
-          <Link className="header-github" href="https://github.com/tripleguard/Vera" target="_blank">
-            GitHub
-          </Link>
-          <Link className="header-download" href="/#start">Скачать</Link>
-        </nav>
-        <button
-          className="mobile-menu-button md:hidden"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+    <header className="site-header" ref={header}>
+      <div className="header-container">
+        <a href={pages[lang]} className="brand" aria-label="Vera" onClick={closeMenu}>
+          <span className="brand-mark"><img src="/vera.svg" alt="" width="31" height="31" /></span>
+          Vera
+        </a>
+        <div className="header-actions">
+          <nav className="top-nav" aria-label={t.nav}>
+            <a href="#features">{t.features}</a>
+            <a href="#local">{t.privacy}</a>
+            <a href={repo}>GitHub <span aria-hidden="true">↗</span></a>
+            <a className="header-install" href="#start">{t.install}</a>
+          </nav>
+          <a className="header-docs" href={docPages[lang]} aria-label={t.docs}>
+            <span className="docs-label">{t.docs}</span><span className="docs-short">{t.docsShort}</span>
+          </a>
+          <nav className="languages" aria-label={t.language}>
+            <a href={pages.ru} hrefLang="ru" lang="ru" aria-label="Русский" aria-current={lang === 'ru' ? 'page' : undefined} ref={lang === 'en' ? alternate : undefined}>RU</a>
+            <a href={pages.en} hrefLang="en" lang="en" aria-label="English" aria-current={lang === 'en' ? 'page' : undefined} ref={lang === 'ru' ? alternate : undefined}>EN</a>
+          </nav>
+          <details className="mobile-menu" ref={menu}>
+            <summary aria-label={t.menu}><Menu size={19} aria-hidden="true" strokeWidth={1.7} /></summary>
+            <nav className="mobile-nav" aria-label={t.mobileNav}>
+              <a href="#features" onClick={closeMenu}>{t.features}</a>
+              <a href="#local" onClick={closeMenu}>{t.privacy}</a>
+              <a href="#start" className="header-install" onClick={closeMenu}>{t.install}</a>
+              <a href={repo} onClick={closeMenu}>GitHub ↗</a>
+              <a href={docPages[lang]} onClick={closeMenu}>{t.docs}</a>
+            </nav>
+          </details>
+        </div>
       </div>
-      {open && (
-        <nav id="mobile-nav" className="mobile-nav md:hidden" aria-label="Мобильная навигация">
-          <Link href="/#features" onClick={() => setOpen(false)}>Возможности</Link>
-          <Link href="/#local" onClick={() => setOpen(false)}>Приватность</Link>
-          <Link href={docsUrl} onClick={() => setOpen(false)}>Документация</Link>
-          <Link href="https://github.com/tripleguard/Vera" target="_blank" onClick={() => setOpen(false)}>GitHub</Link>
-          <Link href="/#start" onClick={() => setOpen(false)}>Скачать</Link>
-        </nav>
-      )}
     </header>
   );
 }

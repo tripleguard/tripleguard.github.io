@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
+  trailingSlash: true,
   reactStrictMode: true,
   // Раскомментируйте и измените basePath если репозиторий НЕ username.github.io
   // basePath: '/site_vera',
