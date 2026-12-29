@@ -55,12 +55,19 @@ try{
         assert.ok(await p.locator('.header-docs').isVisible());
         assert.ok(await p.locator('.languages').isVisible());
         assert.equal(await p.locator('.header-docs').getAttribute('href'),docs);
-        assert.equal(await p.locator('.hero-actions a[href^="https://docs.agentvera.ru"]').getAttribute('href'),docs);
+        assert.equal(await p.locator('.hero-actions a[href^="https://docs.agentvera.ru"]').getAttribute('href'),docs+'#source-install');
         assert.equal(await p.locator('footer a[href^="https://docs.agentvera.ru"]').getAttribute('href'),docs);
         assert.equal(await p.locator('.start-copy a[href^="https://docs.agentvera.ru"]').getAttribute('href'),docs+'#install');
         assert.equal(await p.locator('.terminal-follow a').getAttribute('href'),docs+'#source-install');
-        assert.equal(await p.locator('.feature-card').count(),12);
-        assert.equal(await p.locator('.hero-actions .button-primary').getAttribute('href'),'https://github.com/tripleguard/Vera/releases/tag/v1.1.2');
+        assert.equal(await p.locator('.workspace figure').count(),3);
+        assert.equal(await p.locator('.workspace figcaption svg').count(),0);
+        for(const link of await p.locator('header a[href="https://github.com/tripleguard/Vera"]').all()){assert.equal((await link.textContent()).trim(),'GitHub');}
+        const voice=await p.locator('.stack>div').nth(1).innerText();assert.ok(voice.includes('TinyASR + Supertonic')&&voice.includes('1.1.3')&&voice.includes('Sherpa-ONNX'));
+        assert.ok(voice.includes(lang==='ru'?'непубличной тестовой сборке':'private 1.1.3 test build'));
+        await p.locator('.mini-studio button').first().waitFor();
+        assert.equal(await p.locator('.mini-studio button').count(),3);
+        assert.equal(await p.locator('.hero-actions .button-primary').getAttribute('href'),docs+'#source-install');
+        assert.equal(await p.locator('.hero-edition a').getAttribute('href'),'https://github.com/tripleguard/Vera/releases/tag/v1.1.2');
         assert.ok(await p.locator('.hero-edition').innerText().then(s=>s.includes('1.1.2')&&s.includes('1.1.3')));
         if(lang==='en'){
           assert.ok(!/[А-Яа-яЁё]/u.test(await p.locator('body').innerText()),'Visible Russian text in English page');
@@ -68,11 +75,26 @@ try{
           const wrong=await p.locator('body [aria-label], body img[alt]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')||n.getAttribute('alt')||'').filter(s=>/[А-Яа-яЁё]/u.test(s)&&s!=='Русский'));
           assert.deepEqual(wrong,[]);
         }
-        const img=await p.locator('.product-preview img').evaluate(async n=>{await n.decode();return [n.naturalWidth,n.naturalHeight,Number(n.width)>0];});
-        assert.deepEqual(img.slice(0,2),lang==='ru'?[1440,840]:[1240,850]);
+        assert.ok(await p.locator('.screen-conversation').isVisible());
+        await p.locator('.screen-conversation img').evaluate(n=>n.decode());
+        if(screenshots)await p.screenshot({path:join(root,'output/playwright',lang+'-'+width+'-home.png')});
+        assert.equal(await p.locator('.reveal-pending').count(),0,'Reduced motion must not hide content');
+        for (const id of ['excel-preview','memory','conversation']){
+          const img=p.locator('.screen-'+id+' img');
+          await img.scrollIntoViewIfNeeded();
+          assert.ok(await img.isVisible());
+          const size=await img.evaluate(async n=>{await n.decode();return [n.naturalWidth,n.naturalHeight];});
+          assert.deepEqual(size, [Number(await img.getAttribute('width')), Number(await img.getAttribute('height'))]);
+          assert.equal(await img.getAttribute('src'),await p.locator('.screen-'+id+' .screen-image').getAttribute('href'));
+          if(screenshots&&id==='memory'&&width===1440)await p.locator('.screen-memory').screenshot({path:join(root,'output/playwright',lang+'-memory.png')});
+        }
+        const poses=p.locator('.mini-pose');
+        for (let i=0;i<3;i++){await poses.nth(i).click();assert.equal(await poses.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await p.locator('img[src$="-loop.webp"]').count(),1);}
+        await poses.last().click();assert.equal(await p.locator('img[src$="-loop.webp"]').count(),0);
+        if(screenshots&&width===1440)await p.locator('.mini-layout').screenshot({path:join(root,'output/playwright',lang+'-mini.png')});
         const over=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
         assert.equal(over,false,lang+' overflow at '+width);
-        if(screenshots)await p.screenshot({path:join(root,'output/playwright',lang+'-'+width+'-home.png')});
+        await p.evaluate(()=>scrollTo(0,0));
         if(mobile){
           await p.locator('.mobile-menu summary').click();assert.ok(await p.locator('.mobile-nav a').first().isVisible());
           await p.keyboard.press('Escape');assert.equal(await p.locator('.mobile-menu').getAttribute('open'),null);
@@ -91,7 +113,7 @@ try{
           const target=await p.locator('#'+anchor).evaluate(n=>({top:n.getBoundingClientRect().top, bottom: Math.abs(document.documentElement.scrollHeight-window.innerHeight-scrollY)<3, height:innerHeight}));
           assert.ok(target.top>=54&&(target.top<150 || (target.bottom&&target.top<target.height)),'Anchor obscured by header: '+anchor+' '+JSON.stringify(target));
           const opposite=p.locator('.languages a[lang="'+(lang==='ru'?'en':'ru')+'"]');
-          await p.waitForFunction(({dest,anchor})=>document.querySelector('.languages a:not([aria-current])').getAttribute('href')?.endsWith(dest+'#'+anchor),{dest:other,anchor});
+          await p.waitForFunction(({dest,anchor})=>document.querySelector('.languages a:not([aria-current])').getAttribute('href')?.endsWith(dest+'#'+anchor),{dest:other,anchor}).catch(async e=>{throw Error(lang+' '+width+' '+anchor+' language destination '+JSON.stringify(await p.evaluate(()=>({hash:location.hash,href:document.querySelector('.languages a:not([aria-current])')?.getAttribute('href')})))+': '+e.message);});
           await opposite.click();
           await p.waitForURL(u=>u.pathname===other&&u.hash==='#'+anchor);
           assert.equal(await p.locator('html').getAttribute('lang'),lang==='ru'?'en':'ru');
@@ -118,6 +140,9 @@ try{
     assert.equal(await p.locator('html').getAttribute('lang'),path==='/'?'ru':'en');
     assert.equal(await p.locator('.copy-button').isVisible(),false);
     assert.ok(await p.locator('.hero-lead').isVisible());
+    assert.equal(await p.locator('.mini-studio a[href$="-loop.webp"]').count(),3);
+    await p.locator('.screen-memory img').scrollIntoViewIfNeeded();assert.ok(await p.locator('.screen-memory').isVisible());
+    assert.equal(await p.locator('.reveal-pending').count(),0);
     assert.ok(await p.locator('.languages').isVisible());
     await p.locator('.mobile-menu summary').click();
     await p.locator('.mobile-nav a[href="#local"]').click();
@@ -126,6 +151,15 @@ try{
     assert.equal(await p.locator('html').getAttribute('lang'),path==='/'?'en':'ru');
   }
   await offline.close();
+  const motion=await browser.newContext({viewport:{width:1440,height:960},reducedMotion:'no-preference'});
+  await watch(motion);
+  const anim=await motion.newPage();await anim.goto(app.origin);
+  const below=anim.locator('.chapter-intro').first().locator('[data-reveal]').first();
+  await below.waitFor();await anim.waitForFunction(()=>document.querySelector('.chapter-intro [data-reveal]').classList.contains('reveal-pending'));
+  await below.scrollIntoViewIfNeeded();await anim.waitForFunction(()=>!document.querySelector('.chapter-intro [data-reveal]').classList.contains('reveal-pending'));
+  await anim.waitForTimeout(600);assert.equal(await below.evaluate(n=>getComputedStyle(n).opacity),'1');
+  await anim.evaluate(()=>scrollTo(0,0));const next=anim.locator('.screen-memory a').first();await next.focus();assert.equal(await anim.locator('.screen-memory').evaluate(n=>n.classList.contains('reveal-pending')),false);
+  await motion.close();console.log('Scroll reveal completes once, keyboard focus reveals links; reduced motion/no JS untouched.');
   assert.deepEqual(errors,[],'Browser, HTTP or hydration errors');
   assert.deepEqual([...network],[],'Rendering contacted an external service');
   console.log('Both locales readable and navigable without JS; no browser, HTTP, hydration errors or unexpected network requests. '+browser.version());

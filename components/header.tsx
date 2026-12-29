@@ -43,14 +43,18 @@ export default function Header({ lang }: { lang: Language }) {
     update();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', onResize);
-    window.addEventListener('hashchange', schedule);
+    window.addEventListener('hashchange', update);
+    window.addEventListener('popstate', update);
+    window.addEventListener('pageshow', update);
     document.addEventListener('pointerdown', onOutside);
     document.addEventListener('keydown', onKey);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('hashchange', schedule);
+      window.removeEventListener('hashchange', update);
+      window.removeEventListener('popstate', update);
+      window.removeEventListener('pageshow', update);
       document.removeEventListener('pointerdown', onOutside);
       document.removeEventListener('keydown', onKey);
     };
@@ -71,8 +75,7 @@ export default function Header({ lang }: { lang: Language }) {
           <nav className="top-nav" aria-label={t.nav}>
             <a href="#features">{t.features}</a>
             <a href="#local">{t.privacy}</a>
-            <a href={repo}>GitHub <span aria-hidden="true">↗</span></a>
-            <a className="header-install" href="#start">{t.install}</a>
+            <a href={repo}>GitHub</a>
           </nav>
           <a className="header-docs" href={docPages[lang]} aria-label={t.docs}>
             <span className="docs-label">{t.docs}</span><span className="docs-short">{t.docsShort}</span>
@@ -81,13 +84,14 @@ export default function Header({ lang }: { lang: Language }) {
             <a href={pages.ru} hrefLang="ru" lang="ru" aria-label="Русский" aria-current={lang === 'ru' ? 'page' : undefined} ref={lang === 'en' ? alternate : undefined}>RU</a>
             <a href={pages.en} hrefLang="en" lang="en" aria-label="English" aria-current={lang === 'en' ? 'page' : undefined} ref={lang === 'ru' ? alternate : undefined}>EN</a>
           </nav>
+          <a className="header-cta" href="#start">{t.install}</a>
           <details className="mobile-menu" ref={menu}>
             <summary aria-label={t.menu}><Menu size={19} aria-hidden="true" strokeWidth={1.7} /></summary>
             <nav className="mobile-nav" aria-label={t.mobileNav}>
               <a href="#features" onClick={closeMenu}>{t.features}</a>
               <a href="#local" onClick={closeMenu}>{t.privacy}</a>
               <a href="#start" className="header-install" onClick={closeMenu}>{t.install}</a>
-              <a href={repo} onClick={closeMenu}>GitHub ↗</a>
+              <a href={repo} onClick={closeMenu}>GitHub</a>
               <a href={docPages[lang]} onClick={closeMenu}>{t.docs}</a>
             </nav>
           </details>

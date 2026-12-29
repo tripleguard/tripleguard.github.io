@@ -24,7 +24,8 @@ Run `npm run test:export` after building to exercise both languages, mobile navi
 - `lib/landing-metadata.ts` defines language-specific metadata.
 - `app/(ru)/` and `app/(en)/` create independent, prerendered pages at `/` and `/en/` with the correct document language.
 - `components/landing.tsx`, `components/header.tsx`, `components/footer.tsx` and `app/globals.css` share the layout.
-- `public/vera-app.png` and `public/vera-app-en.webp` are neutral screenshots of the source build.
+- `public/tour/` serves local WebP assets only. The Russian and English chat screenshots show the real WebView2 app with synthetic demo data. The workbook, memory and Mini Vera images are project assets from [Vera](https://github.com/tripleguard/Vera) and its [documentation](https://github.com/tripleguard/vera-docs). Legacy preview URLs remain available. No third-party artwork or webfonts are required.
+- All three product screenshots are readable without JavaScript and open at full resolution. Scroll reveal progressively enhances the chapters, only when motion is enabled. Mini Vera starts still; a visitor can play one pose at a time, or open individual animations without JavaScript.
 
 When updating a release, verify the documented source version and the publicly available Windows installer independently. Keep the two languages and their version notices in sync.
 
