@@ -78,7 +78,7 @@ try{
         assert.ok(await p.locator('.screen-conversation').isVisible());
         await p.locator('.screen-conversation img').evaluate(n=>n.decode());
         if(screenshots)await p.screenshot({path:join(root,'output/playwright',lang+'-'+width+'-home.png')});
-        assert.equal(await p.locator('.reveal-pending').count(),0,'Reduced motion must not hide content');
+        assert.equal(await p.locator('.reveal-once, .mini-pose[aria-pressed=true]').count(),0,'Reduced motion must not auto-animate');
         for (const id of ['excel-preview','memory','conversation']){
           const img=p.locator('.screen-'+id+' img');
           await img.scrollIntoViewIfNeeded();
@@ -142,7 +142,7 @@ try{
     assert.ok(await p.locator('.hero-lead').isVisible());
     assert.equal(await p.locator('.mini-studio a[href$="-loop.webp"]').count(),3);
     await p.locator('.screen-memory img').scrollIntoViewIfNeeded();assert.ok(await p.locator('.screen-memory').isVisible());
-    assert.equal(await p.locator('.reveal-pending').count(),0);
+    assert.equal(await p.locator('.screen-memory').evaluate(n=>getComputedStyle(n).opacity),'1');
     assert.ok(await p.locator('.languages').isVisible());
     await p.locator('.mobile-menu summary').click();
     await p.locator('.mobile-nav a[href="#local"]').click();
@@ -151,15 +151,59 @@ try{
     assert.equal(await p.locator('html').getAttribute('lang'),path==='/'?'en':'ru');
   }
   await offline.close();
-  const motion=await browser.newContext({viewport:{width:1440,height:960},reducedMotion:'no-preference'});
-  await watch(motion);
-  const anim=await motion.newPage();await anim.goto(app.origin);
-  const below=anim.locator('.chapter-intro').first().locator('[data-reveal]').first();
-  await below.waitFor();await anim.waitForFunction(()=>document.querySelector('.chapter-intro [data-reveal]').classList.contains('reveal-pending'));
-  await below.scrollIntoViewIfNeeded();await anim.waitForFunction(()=>!document.querySelector('.chapter-intro [data-reveal]').classList.contains('reveal-pending'));
-  await anim.waitForTimeout(600);assert.equal(await below.evaluate(n=>getComputedStyle(n).opacity),'1');
-  await anim.evaluate(()=>scrollTo(0,0));const next=anim.locator('.screen-memory a').first();await next.focus();assert.equal(await anim.locator('.screen-memory').evaluate(n=>n.classList.contains('reveal-pending')),false);
-  await motion.close();console.log('Scroll reveal completes once, keyboard focus reveals links; reduced motion/no JS untouched.');
+  for (const [width, height, path] of [[1440,960,'/'],[390,900,'/en/']]){
+    const context=await browser.newContext({viewport:{width,height},reducedMotion:'no-preference'});
+    await watch(context);
+    const page=await context.newPage();
+    const loops=new Set();
+    page.on('request',req=>{if(req.url().endsWith('-loop.webp'))loops.add(new URL(req.url()).pathname);});
+    await page.addInitScript(()=>{
+      window.__entrances=[];
+      addEventListener('animationstart',e=>{if(e.animationName==='vera-enter')window.__entrances.push(e.target);},true);
+    });
+    try {
+      await page.goto(app.origin+path);
+      await page.waitForFunction(()=>window.__entrances.includes(document.querySelector('.hero>div')));
+      const target=page.locator('.chapter-intro [data-reveal]').first();
+      await target.evaluate(n=>n.scrollIntoView({behavior:'instant',block:'center'}));
+      await page.waitForFunction(()=>window.__entrances.includes(document.querySelector('.chapter-intro [data-reveal]')));
+      await target.evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished)));
+      assert.equal(await target.evaluate(n=>getComputedStyle(n).opacity),'1');
+      assert.equal(loops.size,0,'No animation WebP request above gallery');
+      const studio=page.locator('.mini-studio'), wave=studio.locator('button').first();
+      await studio.evaluate(n=>n.scrollIntoView({behavior:'instant',block:'center'}));
+      await page.waitForFunction(()=>document.querySelector('.mini-pose')?.getAttribute('aria-pressed')==='true');
+      await page.waitForFunction(()=>document.querySelector('.mini-pose')?.getAttribute('aria-pressed')==='false');
+      assert.deepEqual([...loops],['/tour/greet-loop.webp']);
+      await target.evaluate(n=>n.scrollIntoView({behavior:'instant',block:'center'}));
+      await studio.evaluate(async n=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));n.scrollIntoView({behavior:'instant',block:'center'});});
+      await page.waitForTimeout(100);
+      assert.equal(await wave.getAttribute('aria-pressed'),'false','No replay on re-entry');
+      assert.equal(await target.evaluate(n=>window.__entrances.filter(el=>el===n).length),1);
+      const text=page.locator('.chapter-copy[data-reveal]').last();
+      await text.evaluate(n=>n.scrollIntoView({behavior:'instant',block:'center'}));
+      await page.waitForFunction(()=>window.__entrances.includes([...document.querySelectorAll('.chapter-copy[data-reveal]')].at(-1)));
+      await text.locator('a').first().focus();
+      await text.locator('a').first().blur();
+      await page.waitForTimeout(70);
+      assert.equal(await text.evaluate(n=>window.__entrances.filter(el=>el===n).length),1,'No replay on blur');
+      const blush=studio.locator('button').nth(1);
+      await blush.click();
+      const img=blush.locator('img');
+      await img.evaluate(n=>n.decode());
+      // Crop actual composited pixels; the animated image's URL alone proves nothing.
+      const frame=await img.screenshot();
+      let changed=false;
+      for(let i=0;i<8&&!changed;i++){
+        await page.waitForTimeout(190);
+        changed=!frame.equals(await img.screenshot());
+      }
+      assert.ok(changed,'Manual blush must change visible pixels');
+      await blush.click();
+      assert.equal(await blush.getAttribute('aria-pressed'),'false');
+    } finally {await context.close();}
+  }
+  console.log('Desktop/mobile: first-screen and scroll entrances play once; greeting plays in view and rests; manual pose visibly moves.');
   assert.deepEqual(errors,[],'Browser, HTTP or hydration errors');
   assert.deepEqual([...network],[],'Rendering contacted an external service');
   console.log('Both locales readable and navigable without JS; no browser, HTTP, hydration errors or unexpected network requests. '+browser.version());

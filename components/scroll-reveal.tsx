@@ -2,32 +2,38 @@
 
 import { useEffect } from 'react';
 
-// Enhancement only: without JavaScript, an observer, or motion, all content is visible.
+// Content is never hidden while waiting for hydration or for an observer.
 export default function ScrollReveal() {
   useEffect(() => {
-    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const elements = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
-    const belowFold = elements.filter(el => el.getBoundingClientRect().top > innerHeight + 20);
-    const show = (element: HTMLElement) => {
-      element.classList.remove('reveal-pending');
-      observer.unobserve(element);
-    };
+    if (!('IntersectionObserver' in window)) return;
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    if (!motion.matches) return;
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) show(entry.target as HTMLElement);
-    }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
-    for (const element of belowFold) {
-      element.classList.add('reveal-pending');
-      observer.observe(element);
-    }
-    const focus = (event: FocusEvent) => {
-      const element = (event.target as Element | null)?.closest<HTMLElement>('[data-reveal]');
-      if (element) show(element);
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = entry.target;
+        observer.unobserve(el);
+        if (motion.matches && !el.matches(':focus-within')) el.classList.add('reveal-once');
+      }
+    });
+    const finish = (event: Event) => {
+      if (event.target instanceof Element) event.target.closest('.reveal-once')?.classList.remove('reveal-once');
     };
-    document.addEventListener('focusin', focus);
+    const stop = () => {
+      if (!motion.matches) {
+        observer.disconnect();
+        document.querySelectorAll('.reveal-once').forEach(el => el.classList.remove('reveal-once'));
+      }
+    };
+    document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+    const events = ['focusin', 'animationend', 'animationcancel'];
+    events.forEach(name => document.addEventListener(name, finish));
+    motion.addEventListener('change', stop);
     return () => {
       observer.disconnect();
-      document.removeEventListener('focusin', focus);
-      belowFold.forEach(element => element.classList.remove('reveal-pending'));
+      events.forEach(name => document.removeEventListener(name, finish));
+      motion.removeEventListener('change', stop);
+      document.querySelectorAll('.reveal-once').forEach(el => el.classList.remove('reveal-once'));
     };
   }, []);
   return null;
